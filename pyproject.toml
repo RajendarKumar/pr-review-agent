@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=58.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pr-review-agent"
+version = "0.1.0"
+description = "AI PR Review Agent (Module A) - GitHub Actions based PR reviewer with configurable LLM providers"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+pr-review-agent = "pr_review_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
