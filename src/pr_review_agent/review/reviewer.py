@@ -14,6 +14,19 @@ from pr_review_agent.review.diff import extract_added_lines, load_file_context, 
 
 SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
 
+# Approximate USD per 1M tokens: (input_per_1m, output_per_1m)
+MODEL_PRICING_PER_1M: Dict[str, Tuple[float, float]] = {
+    "gpt-4o-mini": (0.15, 0.60),
+    "gpt-4o": (2.50, 10.00),
+    "gpt-4.1-mini": (0.40, 1.60),
+    "gpt-4.1": (2.00, 8.00),
+    "claude-3-5-haiku-latest": (0.80, 4.00),
+    "claude-3-5-sonnet-latest": (3.00, 15.00),
+    "gemini-2.5-flash": (0.15, 0.60),
+    "gemini-2.5-pro": (1.25, 10.00),
+    "gemini-2.0-flash": (0.10, 0.40),
+}
+
 SYSTEM_PROMPT = """You are an expert code reviewer. Review ONLY the changed lines in the pull request diff, using the provided full-file content and PR description as context.
 
 Security & Trust Rule:
@@ -90,11 +103,45 @@ def format_inline_comment(finding: ReviewFinding) -> str:
     return "\n".join(parts)
 
 
-def format_summary_comment(result: ReviewResult, model_name: str) -> str:
-    """Format the PR summary comment with purpose, risk level, counts, and skipped files."""
+def estimate_cost_usd(
+    model_name: str,
+    input_tokens: int,
+    output_tokens: int,
+    input_cost_per_1m: Optional[float] = None,
+    output_cost_per_1m: Optional[float] = None,
+) -> Optional[float]:
+    """Estimate USD cost from token counts using explicit overrides or built-in model rates."""
+    if input_cost_per_1m is not None and output_cost_per_1m is not None:
+        in_rate, out_rate = input_cost_per_1m, output_cost_per_1m
+    else:
+        short_name = model_name.split("/", 1)[-1].strip()
+        rates = MODEL_PRICING_PER_1M.get(short_name)
+        if rates is None:
+            return None
+        in_rate, out_rate = rates
+    return (input_tokens * in_rate + output_tokens * out_rate) / 1_000_000
+
+
+def format_summary_comment(
+    result: ReviewResult,
+    model_name: str,
+    input_cost_per_1m: Optional[float] = None,
+    output_cost_per_1m: Optional[float] = None,
+) -> str:
+    """Format the PR summary comment with purpose, risk level, counts, token usage, and skipped files."""
     counts = {sev: 0 for sev in ("Critical", "High", "Medium", "Low")}
     for f in result.findings:
         counts[f.severity] = counts.get(f.severity, 0) + 1
+
+    total_tokens = result.input_tokens + result.output_tokens
+    est_cost = estimate_cost_usd(
+        model_name=model_name,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        input_cost_per_1m=input_cost_per_1m,
+        output_cost_per_1m=output_cost_per_1m,
+    )
+    cost_label = f"~${est_cost:.6f}" if est_cost is not None else "cost N/A"
 
     lines = [
         "## AI PR Review Summary",
@@ -116,7 +163,13 @@ def format_summary_comment(result: ReviewResult, model_name: str) -> str:
             lines.append(f"- ... and {len(result.skipped_files) - 30} more")
         lines.extend(["", "</details>"])
 
-    lines.extend(["", f"_Reviewed with `{model_name}` (COMMENT-only, non-blocking)._"])
+    lines.extend(
+        [
+            "",
+            f"**Tokens:** `{result.input_tokens:,}` input · `{result.output_tokens:,}` output · `{total_tokens:,}` total ({cost_label})",
+            f"_Reviewed with `{model_name}` (COMMENT-only, non-blocking)._",
+        ]
+    )
     return "\n".join(lines)
 
 

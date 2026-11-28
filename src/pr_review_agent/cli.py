@@ -72,7 +72,12 @@ def main() -> int:
     reviewer = PRReviewer(config=config, llm=llm, repo_root=".")
     result = reviewer.review(pr=pr, files=files, existing_comments=existing_comments)
 
-    summary_body = format_summary_comment(result, model_name=f"{config.llm_provider}/{config.llm_model}")
+    summary_body = format_summary_comment(
+        result,
+        model_name=f"{config.llm_provider}/{config.llm_model}",
+        input_cost_per_1m=config.llm_input_cost_per_1m,
+        output_cost_per_1m=config.llm_output_cost_per_1m,
+    )
     inline_comments = [
         {
             "path": f.path,

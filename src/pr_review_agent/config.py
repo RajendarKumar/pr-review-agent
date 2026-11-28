@@ -35,6 +35,13 @@ def _env_float(name: str, default: float) -> float:
     return float(raw)
 
 
+def _env_optional_float(name: str) -> Optional[float]:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return None
+    return float(raw)
+
+
 @dataclass(frozen=True)
 class AgentConfig:
     """Configuration for the Module A PR review agent."""
@@ -47,6 +54,8 @@ class AgentConfig:
     llm_base_url: Optional[str]
     llm_timeout_seconds: int
     llm_max_tokens: int
+    llm_input_cost_per_1m: Optional[float]
+    llm_output_cost_per_1m: Optional[float]
     max_comments: int
     min_confidence: float
     max_files_per_run: int
@@ -81,6 +90,8 @@ class AgentConfig:
             llm_base_url=base_url,
             llm_timeout_seconds=_env_int("LLM_TIMEOUT_SECONDS", 60),
             llm_max_tokens=_env_int("LLM_MAX_TOKENS", 4096),
+            llm_input_cost_per_1m=_env_optional_float("LLM_INPUT_COST_PER_1M"),
+            llm_output_cost_per_1m=_env_optional_float("LLM_OUTPUT_COST_PER_1M"),
             max_comments=_env_int("AGENT_MAX_COMMENTS", 20),
             min_confidence=_env_float("AGENT_MIN_CONFIDENCE", 0.7),
             max_files_per_run=_env_int("AGENT_MAX_FILES", 25),
