@@ -119,11 +119,13 @@ class TestPRReviewer(unittest.TestCase):
         summary_md = format_summary_comment(result, model_name="gemini/gemini-2.5-flash")
         self.assertIn("| High | 1 |", summary_md)
         self.assertIn("package-lock.json", summary_md)
-        self.assertIn("`100` input · `50` output · `150` total", summary_md)
-        self.assertIn("~$0.000045", summary_md)
+        self.assertIn("| Input tokens | 100 |", summary_md)
+        self.assertIn("| Output tokens | 50 |", summary_md)
+        self.assertIn("| Total tokens | 150 |", summary_md)
+        self.assertIn("| Estimated cost | ~$0.000045 |", summary_md)
 
         unknown_summary = format_summary_comment(result, model_name="custom/local-llm")
-        self.assertIn("cost N/A", unknown_summary)
+        self.assertIn("| Estimated cost | N/A |", unknown_summary)
 
         override_summary = format_summary_comment(
             result,
@@ -131,7 +133,7 @@ class TestPRReviewer(unittest.TestCase):
             input_cost_per_1m=1.0,
             output_cost_per_1m=2.0,
         )
-        self.assertIn("~$0.000200", override_summary)
+        self.assertIn("| Estimated cost | ~$0.000200 |", override_summary)
 
 
 if __name__ == "__main__":

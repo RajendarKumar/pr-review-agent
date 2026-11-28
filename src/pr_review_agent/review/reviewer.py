@@ -141,7 +141,7 @@ def format_summary_comment(
         input_cost_per_1m=input_cost_per_1m,
         output_cost_per_1m=output_cost_per_1m,
     )
-    cost_label = f"~${est_cost:.6f}" if est_cost is not None else "cost N/A"
+    cost_label = f"~${est_cost:.6f}" if est_cost is not None else "N/A"
 
     lines = [
         "## AI PR Review Summary",
@@ -166,7 +166,13 @@ def format_summary_comment(
     lines.extend(
         [
             "",
-            f"**Tokens:** `{result.input_tokens:,}` input · `{result.output_tokens:,}` output · `{total_tokens:,}` total ({cost_label})",
+            "| Token Usage | Value |",
+            "| --- | ---: |",
+            f"| Input tokens | {result.input_tokens:,} |",
+            f"| Output tokens | {result.output_tokens:,} |",
+            f"| Total tokens | {total_tokens:,} |",
+            f"| Estimated cost | {cost_label} |",
+            "",
             f"_Reviewed with `{model_name}` (COMMENT-only, non-blocking)._",
         ]
     )
