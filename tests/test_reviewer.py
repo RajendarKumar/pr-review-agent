@@ -116,9 +116,22 @@ class TestPRReviewer(unittest.TestCase):
 
         inline_md = format_inline_comment(result.findings[0])
         self.assertIn("```suggestion", inline_md)
-        summary_md = format_summary_comment(result, model_name="openai/gpt-4o-mini")
+        summary_md = format_summary_comment(result, model_name="gemini/gemini-2.5-flash")
         self.assertIn("| High | 1 |", summary_md)
         self.assertIn("package-lock.json", summary_md)
+        self.assertIn("`100` input · `50` output · `150` total", summary_md)
+        self.assertIn("~$0.000045", summary_md)
+
+        unknown_summary = format_summary_comment(result, model_name="custom/local-llm")
+        self.assertIn("cost N/A", unknown_summary)
+
+        override_summary = format_summary_comment(
+            result,
+            model_name="custom/local-llm",
+            input_cost_per_1m=1.0,
+            output_cost_per_1m=2.0,
+        )
+        self.assertIn("~$0.000200", override_summary)
 
 
 if __name__ == "__main__":
